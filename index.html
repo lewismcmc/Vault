@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vault · Private Cloud</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0d;
+    --surface: #141418;
+    --surface-2: #1c1c22;
+    --surface-3: #24242c;
+    --border: #2a2a36;
+    --text: #eae8e4;
+    --text-dim: #7c7b80;
+    --gold: #e8b84b;
+    --coral: #d4735e;
+    --gold-dim: rgba(232,184,75,0.10);
+    --coral-dim: rgba(212,115,94,0.10);
+    --danger: #d94848;
+    --success: #3dcc6e;
+    --radius: 14px;
+    --shadow: 0 12px 48px rgba(0,0,0,0.5);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; }
+  .screen { display: none; min-height: 100vh; }
+  .screen.visible { display: flex; }
+  .screen-center { align-items: center; justify-content: center; padding: 24px; }
+  .screen-bg { background: radial-gradient(ellipse at 25% 15%, rgba(232,184,75,0.05) 0%, transparent 55%), radial-gradient(ellipse at 75% 85%, rgba(212,115,94,0.04) 0%, transparent 55%), var(--bg); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 48px 40px; width: 100%; max-width: 420px; box-shadow: var(--shadow); animation: cardIn 0.6s cubic-bezier(0.16,1,0.3,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .card .logo { font-family: 'Fraunces', serif; font-size: 36px; font-weight: 800; background: linear-gradient(135deg, var(--gold), var(--coral)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px; }
+  .card .subtitle { color: var(--text-dim); font-size: 13px; margin-bottom: 36px; letter-spacing: 0.3px; }
+  .form-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+  .user-select { display: flex; gap: 10px; margin-bottom: 24px; }
+  .user-btn { flex: 1; padding: 16px 12px; border-radius: var(--radius); border: 2px solid var(--border); background: var(--surface-2); color: var(--text-dim); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.25s; text-align: center; position: relative; }
+  .user-btn:hover { border-color: var(--text-dim); color: var(--text); }
+  .user-btn.sel-gold { border-color: var(--gold); background: var(--gold-dim); color: var(--gold); }
+  .user-btn.sel-coral { border-color: var(--coral); background: var(--coral-dim); color: var(--coral); }
+  .user-btn .reg-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: none; }
+  .pw-field { position: relative; margin-bottom: 12px; }
+  .field-input { width: 100%; padding: 15px 48px 15px 16px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: inherit; font-size: 15px; outline: none; transition: border-color 0.2s; }
+  .field-input:focus { border-color: var(--gold); }
+  .field-input::placeholder { color: var(--text-dim); opacity: 0.5; }
+  .field-input[type="password"] { letter-spacing: 2px; }
+  .field-input[type="password"]::placeholder { letter-spacing: 0; }
+  .pw-toggle { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 18px; padding: 4px; }
+  .pw-toggle:hover { color: var(--text); }
+  .pw-req { font-size: 11px; color: var(--text-dim); margin-bottom: 24px; padding-left: 4px; }
+  .submit-btn { width: 100%; padding: 16px; border: none; border-radius: var(--radius); background: linear-gradient(135deg, var(--gold), var(--coral)); color: #0a0a0d; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.1s; letter-spacing: 0.3px; }
+  .submit-btn:hover { opacity: 0.92; }
+  .submit-btn:active { transform: scale(0.985); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .msg-box { text-align: center; font-size: 13px; margin-top: 14px; min-height: 22px; }
+  .msg-box.error { color: var(--danger); }
+  .msg-box.info { color: var(--text-dim); }
+  .msg-box.success { color: var(--success); }
+  .switch-link { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-dim); }
+  .switch-link a { color: var(--gold); text-decoration: none; font-weight: 600; cursor: pointer; }
+  .switch-link a:hover { text-decoration: underline; }
+  .attempts-info { text-align: center; font-size: 11px; color: var(--text-dim); margin-top: 8px; min-height: 16px; }
+  .lockout-card { text-align: center; }
+  .lockout-card .lk-icon { font-size: 48px; margin-bottom: 16px; }
+  .lockout-card h2 { font-family: 'Fraunces', serif; font-size: 24px; margin-bottom: 12px; color: var(--danger); }
+  .lockout-card p { color: var(--text-dim); font-size: 14px; line-height: 1.6; }
+  .lockout-timer { font-size: 40px; font-family: 'Fraunces', serif; color: var(--text); margin: 24px 0; letter-spacing: 4px; }
+  .loading-screen { flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--text-dim); font-size: 14px; }
+  .app-screen { flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .topbar .logo { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--gold), var(--coral)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .user-tag { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; }
+  .user-tag.u-gold { background: var(--gold-dim); color: var(--gold); }
+  .user-tag.u-coral { background: var(--coral-dim); color: var(--coral); }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .storage-meter { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
+  .storage-bar-bg { width: 80px; height: 5px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+  .storage-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--coral)); border-radius: 3px; transition: width 0.4s; }
+  .btn-icon { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-dim); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; font-size: 15px; }
+  .btn-icon:hover { border-color: var(--text-dim); color: var(--text); }
+  .content { flex: 1; padding: 28px; max-width: 980px; margin: 0 auto; width: 100%; }
+  .tabs { display: inline-flex; gap: 3px; background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 9px 20px; border-radius: 9px; border: none; background: transparent; color: var(--text-dim); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--surface-3); color: var(--text); }
+  .upload-zone { border: 2px dashed var(--border); border-radius: 18px; padding: 44px 24px; text-align: center; cursor: pointer; transition: all 0.3s; margin-bottom: 28px; position: relative; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--gold); background: var(--gold-dim); }
+  .upload-zone .uz-icon { font-size: 32px; margin-bottom: 10px; display: block; opacity: 0.8; }
+  .upload-zone .uz-label { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+  .upload-zone .uz-hint { font-size: 12px; color: var(--text-dim); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-progress { display: none; margin-bottom: 20px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .upload-progress.visible { display: block; }
+  .prog-bar { height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--coral)); border-radius: 2px; transition: width 0.3s; }
+  .prog-text { font-size: 12px; color: var(--text-dim); }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .section-title { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; }
+  .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 14px; }
+  .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: all 0.25s; position: relative; animation: pop 0.35s cubic-bezier(0.16,1,0.3,1); }
+  @keyframes pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+  .file-card:hover { border-color: var(--text-dim); transform: translateY(-3px); box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+  .file-preview { width: 100%; height: 84px; border-radius: 10px; margin-bottom: 12px; object-fit: cover; background: var(--surface-2); }
+  .file-icon { font-size: 30px; margin-bottom: 12px; display: block; }
+  .file-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+  .file-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-dim); }
+  .file-owner-tag { padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; }
+  .file-owner-tag.o-gold { background: var(--gold-dim); color: var(--gold); }
+  .file-owner-tag.o-coral { background: var(--coral-dim); color: var(--coral); }
+  .file-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s; }
+  .file-card:hover .file-actions { opacity: 1; }
+  .fa-btn { width: 28px; height: 28px; border-radius: 8px; border: none; background: var(--surface-3); color: var(--text-dim); cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .fa-btn:hover { background: var(--danger); color: white; }
+  .fa-btn.dl:hover { background: var(--success); color: #0a0a0d; }
+  .empty-state { text-align: center; padding: 64px 20px; color: var(--text-dim); }
+  .empty-state .es-icon { font-size: 44px; margin-bottom: 14px; opacity: 0.4; display: block; }
+  .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 22px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; box-shadow: var(--shadow); transform: translateY(100px); opacity: 0; transition: all 0.35s cubic-bezier(0.16,1,0.3,1); z-index: 1000; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.success { border-left: 3px solid var(--success); }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 500; align-items: center; justify-content: center; padding: 24px; }
+  .modal-overlay.visible { display: flex; }
+  .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 32px; max-width: 360px; width: 100%; box-shadow: var(--shadow); text-align: center; animation: cardIn 0.3s ease; }
+  .modal-box h3 { font-family: 'Fraunces', serif; font-size: 18px; margin-bottom: 10px; }
+  .modal-box p { font-size: 13px; color: var(--text-dim); margin-bottom: 24px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions button { flex: 1; padding: 12px; border-radius: var(--radius); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+  .modal-cancel { background: var(--surface-3); border: 1px solid var(--border); color: var(--text); }
+  .modal-confirm { background: var(--danger); border: none; color: white; }
+  @media (max-width: 600px) { .content { padding: 16px; } .file-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .topbar { padding: 12px 16px; } .upload-zone { padding: 28px 16px; } .storage-meter { display: none; } .card { padding: 36px 24px; } }
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+
+<div class="screen screen-center screen-bg loading-screen visible" id="loadingScreen">
+  <div class="spinner"></div>
+  <div class="loading-text">Connecting to Vault...</div>
+</div>
+
+<div class="screen screen-center screen-bg" id="lockoutScreen">
+  <div class="card lockout-card">
+    <div class="lk-icon">🔒</div>
+    <h2>Locked Out</h2>
+    <p>Too many failed attempts. Please wait.</p>
+    <div class="lockout-timer" id="lockoutTimer">--:--</div>
+  </div>
+</div>
+
+<div class="screen screen-center screen-bg" id="registerScreen">
+  <div class="card">
+    <div class="logo">Vault</div>
+    <div class="subtitle">Set up your account</div>
+    <div class="form-label">Who are you?</div>
+    <div class="user-select">
+      <button class="user-btn" id="regBtnU1" onclick="regSelectUser('lewismcmc')">lewismcmc<span class="reg-dot" id="regDot1"></span></button>
+      <button class="user-btn" id="regBtnU2" onclick="regSelectUser('christinaloo')">christinaloo<span class="reg-dot" id="regDot2"></span></button>
+    </div>
+    <div class="form-label">Create password</div>
+    <div class="pw-field">
+      <input class="field-input" type="password" id="regPw" placeholder="Choose a strong password">
+      <button class="pw-toggle" onclick="togPw('regPw')">👁</button>
+    </div>
+    <div class="form-label" style="margin-top:12px">Confirm password</div>
+    <div class="pw-field">
+      <input class="field-input" type="password" id="regPw2" placeholder="Type it again" onkeydown="if(event.key==='Enter')doRegister()">
+      <button class="pw-toggle" onclick="togPw('regPw2')">👁</button>
+    </div>
+    <div class="pw-req">Minimum 6 characters</div>
+    <button class="submit-btn" id="regSubmit" onclick="doRegister()">Create Account</button>
+    <div class="msg-box" id="regMsg"></div>
+    <div class="switch-link">Already registered? <a onclick="goLogin()">Sign in</a></div>
+  </div>
+</div>
+
+<div class="screen screen-center screen-bg" id="loginScreen">
+  <div class="card" id="loginCard">
+    <div class="logo">Vault</div>
+    <div class="subtitle">Private cloud — authorized users only</div>
+    <div class="form-label">Who are you?</div>
+    <div class="user-select">
+      <button class="user-btn" id="loginBtnU1" onclick="loginSelectUser('lewismcmc')">lewismcmc</button>
+      <button class="user-btn" id="loginBtnU2" onclick="loginSelectUser('christinaloo')">christinaloo</button>
+    </div>
+    <div class="form-label">Password</div>
+    <div class="pw-field">
+      <input class="field-input" type="password" id="loginPw" placeholder="Enter your password" onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="pw-toggle" onclick="togPw('loginPw')">👁</button>
+    </div>
+    <button class="submit-btn" onclick="doLogin()">Enter Vault</button>
+    <div class="msg-box" id="loginMsg"></div>
+    <div class="attempts-info" id="attInfo"></div>
+    <div class="switch-link">Need to register? <a onclick="goRegister()">Set up account</a></div>
+  </div>
+</div>
+
+<div class="screen app-screen" id="appScreen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo">Vault</div>
+      <span class="user-tag" id="userTag"></span>
+    </div>
+    <div class="topbar-right">
+      <div class="storage-meter">
+        <span id="storageText">0 files</span>
+        <div class="storage-bar-bg"><div class="storage-bar-fill" id="storageFill" style="width:0%"></div></div>
+      </div>
+      <button class="btn-icon" onclick="doLogout()" title="Logout">⏻</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="tabs">
+      <button class="tab active" id="tabAll" onclick="switchTab('all',this)">All Files</button>
+      <button class="tab" id="tabMine" onclick="switchTab('mine',this)">My Files</button>
+      <button class="tab" id="tabShared" onclick="switchTab('shared',this)">Shared</button>
+    </div>
+    <div class="upload-zone" id="uploadZone">
+      <span class="uz-icon">⬆</span>
+      <div class="uz-label">Drop files here or click to upload</div>
+      <div class="uz-hint">Max 1 MB per file · synced across devices</div>
+      <input type="file" id="fileInput" multiple onchange="handleFiles(this.files)">
+    </div>
+    <div class="upload-progress" id="uploadProg">
+      <span class="prog-text" id="progText">Uploading...</span>
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    </div>
+    <div class="section-header"><h2 class="section-title" id="secTitle">All Files</h2></div>
+    <div class="file-grid" id="fileGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none;"><span class="es-icon">📁</span><p>No files yet — upload something!</p></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-box">
+    <h3>Delete file?</h3>
+    <p id="delModalText">This will permanently remove the file for both users.</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeDelModal()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmDel()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, query } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  PASTE YOUR FIREBASE CONFIG BELOW (from Firebase Console)    ║
+// ║  Console → Project Settings → General → Your apps → Config   ║
+// ╚══════════════════════════════════════════════════════════════╝
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyC1LPLCDQYbi1UFrQYPbOCkNgH0go8YdNE",
+  authDomain: "vault-98136.firebaseapp.com",
+  projectId: "vault-98136",
+  storageBucket: "vault-98136.firebasestorage.app",
+  messagingSenderId: "52976988071",
+  appId: "1:52976988071:web:36f38e4f8471dca2f3d082",
+  measurementId: "G-XYQZR18LY7"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const USERS = ['lewismcmc','christinaloo'];
+const COLORS = { lewismcmc:'gold', christinaloo:'coral' };
+const MAX_ATT = 5, LOCK_MS = 300000, MAX_FSIZE = 1048576, MAX_FILES = 100;
+
+let activeUser=null, selReg=null, selLogin=null, curTab='all', allFiles=[], unsubFiles=null, pendingDel=null;
+
+async function sha256(m){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+function salt(u,p){return `vault::${u}::${p}::pepper2025`;}
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('visible'));document.getElementById(id).classList.add('visible');}
+
+// Lockout
+function getAtt(){return parseInt(localStorage.getItem('v_att')||'0');}
+function setAtt(n){localStorage.setItem('v_att',String(n));}
+function getLock(){return parseInt(localStorage.getItem('v_lock')||'0');}
+function setLock(t){localStorage.setItem('v_lock',String(t));}
+function locked(){const u=getLock();if(!u||Date.now()>=u){if(u){localStorage.removeItem('v_lock');setAtt(0);}return false;}return true;}
+
+function showLockout(){
+  show('lockoutScreen');
+  const tick=()=>{const r=Math.max(0,Math.ceil((getLock()-Date.now())/1000));if(r<=0){boot();return;}document.getElementById('lockoutTimer').textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');setTimeout(tick,1000);};
+  tick();
+}
+function updAtt(){const n=getAtt();const el=document.getElementById('attInfo');el.textContent=n>0&&n<MAX_ATT?`${MAX_ATT-n} attempt${MAX_ATT-n===1?'':'s'} remaining`:'';}
+
+// Check registration
+async function isReg(u){try{const s=await getDoc(doc(db,'users',u));return s.exists();}catch{return false;}}
+
+async function boot(){
+  if(locked()){showLockout();return;}
+  try{
+    const r1=await isReg('lewismcmc'), r2=await isReg('christinaloo');
+    if(!r1&&!r2){show('registerScreen');refreshDots();}
+    else{show('loginScreen');}
+  }catch(e){console.error(e);show('loginScreen');msg('loginMsg','Connection error — check Firebase config','error');}
+}
+
+async function refreshDots(){
+  const r1=await isReg('lewismcmc').catch(()=>false);
+  const r2=await isReg('christinaloo').catch(()=>false);
+  document.getElementById('regDot1').style.display=r1?'block':'none';
+  document.getElementById('regDot2').style.display=r2?'block':'none';
+  const b1=document.getElementById('regBtnU1'),b2=document.getElementById('regBtnU2');
+  b1.style.opacity=r1?'0.4':'1'; b1.style.pointerEvents=r1?'none':'auto';
+  b2.style.opacity=r2?'0.4':'1'; b2.style.pointerEvents=r2?'none':'auto';
+  if(r1&&r2) msg('regMsg','Both accounts registered — please sign in','info');
+}
+
+// Register
+window.regSelectUser=function(u){
+  selReg=u;
+  document.getElementById('regBtnU1').className='user-btn'+(u==='lewismcmc'?' sel-gold':'');
+  document.getElementById('regBtnU2').className='user-btn'+(u==='christinaloo'?' sel-coral':'');
+  refreshDots();
+  document.getElementById('regPw').focus();
+};
+
+window.doRegister=async function(){
+  const pw=document.getElementById('regPw').value, pw2=document.getElementById('regPw2').value;
+  if(!selReg) return msg('regMsg','Select your username','error');
+  if(!pw) return msg('regMsg','Enter a password','error');
+  if(pw.length<6) return msg('regMsg','Password must be at least 6 characters','error');
+  if(pw!==pw2) return msg('regMsg','Passwords don\'t match','error');
+  if(await isReg(selReg)) return msg('regMsg',selReg+' is already registered','error');
+  document.getElementById('regSubmit').disabled=true;
+  try{
+    const h=await sha256(salt(selReg,pw));
+    await setDoc(doc(db,'users',selReg),{passwordHash:h,createdAt:Date.now()});
+    msg('regMsg','Account created! Redirecting...','success');
+    document.getElementById('regPw').value='';document.getElementById('regPw2').value='';
+    setTimeout(()=>{show('loginScreen');loginSelectUser(selReg);},1200);
+  }catch(e){console.error(e);msg('regMsg','Error — check console','error');}
+  document.getElementById('regSubmit').disabled=false;
+};
+
+// Login
+window.loginSelectUser=function(u){
+  selLogin=u;
+  document.getElementById('loginBtnU1').className='user-btn'+(u==='lewismcmc'?' sel-gold':'');
+  document.getElementById('loginBtnU2').className='user-btn'+(u==='christinaloo'?' sel-coral':'');
+  document.getElementById('loginPw').focus();
+};
+
+window.doLogin=async function(){
+  if(locked()){showLockout();return;}
+  const pw=document.getElementById('loginPw').value;
+  if(!selLogin) return msg('loginMsg','Select your username','error');
+  if(!pw) return msg('loginMsg','Enter your password','error');
+  try{
+    const snap=await getDoc(doc(db,'users',selLogin));
+    if(!snap.exists()) return msg('loginMsg',selLogin+' hasn\'t registered yet','error');
+    const h=await sha256(salt(selLogin,pw));
+    if(h!==snap.data().passwordHash){
+      const a=getAtt()+1;setAtt(a);
+      if(a>=MAX_ATT){setLock(Date.now()+LOCK_MS);showLockout();return;}
+      msg('loginMsg','Wrong password','error');updAtt();
+      const c=document.getElementById('loginCard');c.style.animation='none';c.offsetHeight;c.style.animation='shake 0.4s ease';
+      return;
+    }
+    setAtt(0);activeUser=selLogin;document.getElementById('loginPw').value='';enterApp();
+  }catch(e){console.error(e);msg('loginMsg','Connection error','error');}
+};
+
+// App
+function enterApp(){
+  show('appScreen');
+  const t=document.getElementById('userTag');t.textContent=activeUser;t.className='user-tag u-'+COLORS[activeUser];
+  setupDD();subFiles();
+}
+
+window.doLogout=function(){
+  if(unsubFiles){unsubFiles();unsubFiles=null;}
+  activeUser=null;selLogin=null;curTab='all';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tabAll').classList.add('active');
+  document.getElementById('secTitle').textContent='All Files';
+  show('loginScreen');
+};
+
+function subFiles(){
+  unsubFiles=onSnapshot(query(collection(db,'files')),snap=>{
+    allFiles=[];snap.forEach(d=>allFiles.push({id:d.id,...d.data()}));
+    allFiles.sort((a,b)=>(b.uploadedAt||0)-(a.uploadedAt||0));
+    renderFiles();
+  },err=>{console.error(err);toast('Sync error','error');});
+}
+
+function renderFiles(){
+  const grid=document.getElementById('fileGrid'),empty=document.getElementById('emptyState');
+  let list=allFiles;
+  if(curTab==='mine') list=allFiles.filter(f=>f.owner===activeUser);
+  if(curTab==='shared') list=allFiles.filter(f=>f.owner!==activeUser);
+  if(!list.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  grid.innerHTML=list.map(f=>{
+    const ic=fIcon(f.type),isImg=f.type&&f.type.startsWith('image/'),
+    prev=isImg&&f.thumb?`<img class="file-preview" src="${f.thumb}" alt="">`:`<span class="file-icon">${ic}</span>`,
+    oc=COLORS[f.owner]||'gold';
+    return `<div class="file-card"><div class="file-actions"><button class="fa-btn dl" onclick="dlFile('${f.id}')" title="Download">⤓</button>${f.owner===activeUser?`<button class="fa-btn" onclick="askDel('${f.id}')" title="Delete">✕</button>`:''}</div>${prev}<div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div><div class="file-meta"><span>${fmtSz(f.size)}</span><span class="file-owner-tag o-${oc}">${f.owner}</span></div></div>`;
+  }).join('');
+  const tot=allFiles.reduce((s,f)=>s+(f.size||0),0),pct=Math.min(100,(allFiles.length/MAX_FILES)*100);
+  document.getElementById('storageFill').style.width=pct+'%';
+  document.getElementById('storageText').textContent=`${allFiles.length} files · ${fmtSz(tot)}`;
+}
+
+window.handleFiles=async function(fl){
+  for(const file of Array.from(fl)){
+    if(file.size>MAX_FSIZE){toast(file.name+' too large (max 1 MB)','error');continue;}
+    if(allFiles.length>=MAX_FILES){toast('Storage full','error');break;}
+    showProg('Uploading '+file.name+'...');
+    try{
+      const du=await readF(file);
+      const id='f'+Date.now()+Math.random().toString(36).slice(2,5);
+      let th=null;if(file.type.startsWith('image/'))th=await mkTh(du);
+      await setDoc(doc(db,'files',id),{name:file.name,type:file.type||'application/octet-stream',size:file.size,owner:activeUser,uploadedAt:Date.now(),data:du,thumb:th||null});
+      toast('Uploaded '+file.name,'success');
+    }catch(e){console.error(e);toast('Failed: '+file.name,'error');}
+  }
+  hideProg();document.getElementById('fileInput').value='';
+};
+
+window.dlFile=async function(id){
+  try{const s=await getDoc(doc(db,'files',id));if(!s.exists())return toast('File not found','error');const f=s.data();const a=document.createElement('a');a.href=f.data;a.download=f.name;document.body.appendChild(a);a.click();a.remove();}
+  catch(e){console.error(e);toast('Download failed','error');}
+};
+
+window.askDel=function(id){const f=allFiles.find(x=>x.id===id);if(!f||f.owner!==activeUser)return;pendingDel=id;document.getElementById('delModalText').textContent=`Delete "${f.name}"? This removes it for both users.`;document.getElementById('deleteModal').classList.add('visible');};
+window.closeDelModal=function(){pendingDel=null;document.getElementById('deleteModal').classList.remove('visible');};
+window.confirmDel=async function(){if(!pendingDel)return;try{await deleteDoc(doc(db,'files',pendingDel));toast('Deleted','success');}catch(e){console.error(e);toast('Delete failed','error');}closeDelModal();};
+window.switchTab=function(tab,btn){curTab=tab;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');document.getElementById('secTitle').textContent={all:'All Files',mine:'My Files',shared:'Shared with Me'}[tab];renderFiles();};
+
+window.goLogin=function(){show('loginScreen');};
+window.goRegister=function(){show('registerScreen');refreshDots();};
+window.togPw=function(id){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';};
+
+// Helpers
+function readF(f){return new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(f);});}
+function mkTh(du){return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=Math.min(200/i.width,200/i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',0.5));};i.onerror=()=>r(null);i.src=du;});}
+function fIcon(t){if(!t)return'📄';if(t.startsWith('image/'))return'🖼';if(t.startsWith('video/'))return'🎬';if(t.startsWith('audio/'))return'🎵';if(t.includes('pdf'))return'📕';if(t.includes('zip'))return'📦';if(t.includes('sheet')||t.includes('csv'))return'📊';if(t.includes('doc'))return'📝';if(t.includes('json')||t.includes('javascript'))return'💻';return'📄';}
+function fmtSz(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(1)+' MB';}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function msg(id,m,t='error'){const e=document.getElementById(id);e.textContent=m;e.className='msg-box '+t;}
+function toast(m,t=''){const e=document.getElementById('toast');e.textContent=m;e.className='toast show '+t;setTimeout(()=>e.className='toast',3200);}
+function showProg(t){document.getElementById('uploadProg').classList.add('visible');document.getElementById('progText').textContent=t;document.getElementById('progFill').style.width='60%';}
+function hideProg(){document.getElementById('progFill').style.width='100%';setTimeout(()=>{document.getElementById('uploadProg').classList.remove('visible');document.getElementById('progFill').style.width='0%';},500);}
+function setupDD(){const z=document.getElementById('uploadZone');if(!z||z._dd)return;z._dd=true;z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('dragover');});z.addEventListener('dragleave',()=>z.classList.remove('dragover'));z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('dragover');if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files);});}
+
+boot();
+</script>
+</body>
+</html>
